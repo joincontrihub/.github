@@ -15,6 +15,7 @@ ThaHub is a creator content platform: creators publish channels and videos, fans
 | [omnicom](https://github.com/joincontrihub/omnicom) | Promo ad maker + Telegram support bot (gRPC 8080 + RabbitMQ): watermarks clips, stores promos in R2, posts to Telegram/Twitter/X. | thehub-api, streamforge, RabbitMQ, Postgres, R2, Telegram, Twitter/X |
 | [thahub-bot](https://github.com/joincontrihub/thahub-bot) | Discord bot (port 8081, `bot.thahub.lol`): HTTP API for alerts/messages, AI verification interview, aged-role sweep. | Discord, OpenAI, thehub-api, streamforge |
 | [dahub](https://github.com/joincontrihub/dahub) | Text-only SEO landing pages (`dahub.lol`) that point visitors to channels on the app. | thehub-api public endpoints, thahub-app links + DMCA list, Umami, Google Search Console |
+| [discover](https://github.com/joincontrihub/discover) | Creator discovery service (Go stdlib, port 8080, `discover.thahub.lol`): indexes Fansly/OnlyFans creators, serves search/tags/featured for the Discover page. | Shared Postgres (`discover_*` tables, read-only `channels`), best-creators, Fansly public API, OnlySearch, thahub-app |
 | [admin](https://github.com/joincontrihub/admin) | Separate admin portal (Next 16/React 19, Supabase auth with TOTP). | thehub-api |
 
 ### Tools & legacy
@@ -60,5 +61,6 @@ ThaHub is a creator content platform: creators publish channels and videos, fans
 - **Job flow:** `thehub-api` records uploads/imports and hands them to `streamforge` over gRPC; StreamForge queues them on RabbitMQ, transcode workers produce HLS/thumbnails and can ask `omnicom` for promo clips (which it posts to Telegram/Twitter/X or leaves in R2 for `erome`); `megars` fetches MEGA links for StreamForge.
 - **User flow:** `runway` (marketing) → `thahub-app` (Next.js) → `thehub-api` (Echo + Postgres/Redis); auth via Supabase JWTs.
 - **SEO flow:** `dahub` (own domain, text-only) reads public API data and links into `thahub-app` channels, using rotating `/channels/<handle>/<hash>` URLs for DMCA-delisted channels.
+- **Discovery flow:** `thahub-app`'s `/discover` page calls `discover` for paginated creator search, tags and featured creators. `discover` indexes Fansly creators from best-creators and OnlyFans creators from OnlySearch into the shared Postgres database, refreshes expiring Fansly signed media URLs from Fansly's public API, and unions matching existing ThaHub channels into search results.
 - **Observability:** SigNoz (OTel collector) for traces/metrics/logs; Sentry for errors; self-hosted Umami for product analytics.
 - **Deployment:** All services run on a single Dokploy host (Brasov) via Dockerfiles.
